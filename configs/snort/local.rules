@@ -1,0 +1,19 @@
+# /etc/snort/rules/local.rules — Centralized SIEM & Snort IDS Lab
+
+# R1 - ICMP Echo Request targeting monitored network
+alert icmp any any -> $HOME_NET any (msg:"TP-CI3 ICMP Echo Request vers le reseau surveille"; itype:8; classtype:misc-activity; sid:1000001; rev:1;)
+
+# R2 - >20 TCP SYN packets from same source in 5s (port scan burst)
+alert tcp any any -> $HOME_NET any (msg:"TP-CI3 Scan de ports TCP (rafale de SYN)"; flags:S,12; detection_filter:track by_src, count 20, seconds 5; classtype:attempted-recon; sid:1000002; rev:1;)
+
+# R3 - >5 new TCP connections to 22/tcp from same source in 60s (SSH brute-force / enum)
+alert tcp any any -> $HOME_NET 22 (msg:"TP-CI3 SSH connexions repetees (force brute / enumeration)"; flags:S,12; detection_filter:track by_src, count 5, seconds 60; classtype:attempted-user; sid:1000003; rev:1;)
+
+# R4 - HTTP request to port 8080 with cmd= URI parameter (webshell probe)
+alert tcp any any -> $HOME_NET 8080 (msg:"TP-CI3 HTTP parametre cmd= dans l'URL (webshell)"; flow:to_server,established; content:"cmd="; http_uri; nocase; classtype:web-application-attack; sid:1000004; rev:1;)
+
+# R5 - PowerShell downloading a .ps1 payload over HTTP 8080
+alert tcp any any -> $HOME_NET 8080 (msg:"TP-CI3 Telechargement d'un script .ps1 par PowerShell"; flow:to_server,established; content:".ps1"; http_uri; nocase; content:"PowerShell"; http_header; nocase; classtype:trojan-activity; sid:1000005; rev:1;)
+
+# R6 - sqlmap User-Agent detection
+alert tcp any any -> $HOME_NET 8080 (msg:"TP-CI3 User-Agent sqlmap"; flow:to_server,established; content:"sqlmap"; http_header; nocase; classtype:web-application-attack; sid:1000006; rev:1;)
